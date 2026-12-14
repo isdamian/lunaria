@@ -30,7 +30,7 @@ export const Styles = html`
 			--ln-color-link: var(--ln-color-blue);
 			--ln-color-done: var(--ln-color-purple);
 			--ln-color-outdated: var(--ln-color-orange);
-			--ln-color-missing: var(--ln-color-black);
+			--ln-color-missing: var(--ln-color-gray-4);
 			--ln-color-table-border: var(--ln-color-gray-3);
 			--ln-color-table-background: var(--ln-color-gray-1);
 		}
@@ -39,11 +39,11 @@ export const Styles = html`
 			:root {
 				/* Dark theme colors */
 				--ln-color-white: #030712;
-				--ln-color-gray-1: #374151;
-				--ln-color-gray-2: #4b5563;
+				--ln-color-gray-1: #111827;
+				--ln-color-gray-2: #1f2937;
 				--ln-color-gray-3: #6b7280;
-				--ln-color-gray-4: #9ca3af;
-				--ln-color-gray-5: #d1d5db;
+				--ln-color-gray-4: #6b7280;
+				--ln-color-gray-5: #9ca3af;
 				--ln-color-gray-6: #e5e7eb;
 				--ln-color-gray-7: #f3f4f6;
 				--ln-color-black: #f9fafb;
@@ -56,6 +56,7 @@ export const Styles = html`
 		* {
 			box-sizing: border-box;
 			margin: 0;
+			padding: 0;
 		}
 
 		html {
@@ -66,55 +67,15 @@ export const Styles = html`
 		body {
 			color: var(--ln-color-black);
 			font-family: var(--ln-font-body);
-			font-size: 16px;
+			font-size: 0.9375rem;
+			font-variant-numeric: tabular-nums;
 			line-height: 1.5;
-			margin-block: 2rem;
-			margin-inline: 1rem;
-		}
-
-		h1,
-		h2,
-		h3,
-		h4,
-		h5,
-		h6 {
-			margin-bottom: 1rem;
-			font-weight: bold;
-			line-height: 1.3;
-		}
-
-		h1,
-		h2 {
-			max-width: 40ch;
-		}
-
-		h1 {
-			font-size: 2.25rem;
-			font-weight: 900;
-		}
-
-		h2 {
-			font-size: 1.875rem;
-			margin-top: 4rem;
-		}
-
-		h3,
-		h4 {
-			margin-top: 3rem;
-		}
-
-		h5,
-		h6 {
-			margin-top: 2rem;
+			padding: 3rem 1.25rem;
 		}
 
 		main {
-			max-width: 80ch;
+			max-width: 64rem;
 			margin-inline: auto;
-		}
-
-		p + p {
-			margin-top: 1.25rem;
 		}
 
 		a {
@@ -122,159 +83,342 @@ export const Styles = html`
 			text-decoration: none;
 		}
 
-		h2 a {
-			color: inherit;
-		}
-
 		a:hover {
 			text-decoration: underline;
 		}
 
-		ul {
+		:focus-visible {
+			outline: 2px solid var(--ln-color-link);
+			outline-offset: 2px;
+		}
+
+		h1 {
+			font-size: 2rem;
+			line-height: 1.2;
+			letter-spacing: -0.02em;
+		}
+
+		h2 {
+			font-size: 1.125rem;
+			margin-block: 3rem 0.75rem;
+		}
+
+		h2 a {
+			color: inherit;
+		}
+
+		h3 {
+			display: flex;
+			align-items: center;
+			gap: 0.4rem;
 			font-size: 0.875rem;
+			margin-block: 1.25rem 0.5rem;
+		}
+
+		ul {
+			list-style: none;
+		}
+
+		.overview,
+		.amount,
+		.dir,
+		.legend,
+		.progress-counts,
+		.missing-keys {
+			color: var(--ln-color-gray-5);
+			font-weight: normal;
+		}
+
+		.overview {
+			margin-top: 0.5rem;
+			font-size: 1.0625rem;
+		}
+
+		.overview strong {
+			color: var(--ln-color-black);
+		}
+
+		.icon {
+			width: 1rem;
+			height: 1rem;
+			flex: none;
+			vertical-align: -0.15em;
+		}
+
+		.icon-done {
+			color: var(--ln-color-done);
+		}
+
+		.icon-outdated {
+			color: var(--ln-color-outdated);
+		}
+
+		.icon-missing {
+			color: var(--ln-color-missing);
+		}
+
+		.locales {
+			border-top: 1px solid var(--ln-color-gray-2);
 		}
 
 		.progress-details {
-			margin-bottom: 1.25rem;
+			border-bottom: 1px solid var(--ln-color-gray-2);
 		}
 
-		details summary {
+		.progress-details > summary {
+			display: grid;
+			grid-template-columns: minmax(9rem, 14rem) 1fr 3.5rem 8rem;
+			align-items: center;
+			gap: 1.25rem;
+			padding: 0.7rem 0.5rem;
 			cursor: pointer;
-			user-select: none;
+			list-style: none;
 		}
 
-		details summary:hover strong,
-		details summary:hover::marker {
-			color: var(--ln-color-gray-5);
+		.progress-details > summary::-webkit-details-marker {
+			display: none;
 		}
 
-		details p {
-			margin-top: 1.2rem;
-		}
-
-		details h3 {
-			margin-top: 1.2rem;
-			font-size: 0.8rem;
-		}
-
-		details h4 {
-			margin-top: 1rem;
-			font-size: 0.8rem;
-		}
-
-		details > :last-child {
-			margin-bottom: 1rem;
-		}
-
-		.create-button {
-			padding: 0.1em 0.5em;
-			font-weight: bold;
-			font-size: 0.75rem;
-		}
-
-		.table-wrapper {
-			overflow-x: auto;
-			margin-bottom: 1rem;
-			width: fit-content;
-			max-width: 100%;
-		}
-
-		.status-by-file {
-			border-collapse: collapse;
-			border: 1px solid var(--ln-color-table-border);
-			font-size: 0.8125rem;
-			column-gap: 64px;
-		}
-
-		.status-by-file tr:first-of-type td {
-			padding-top: 0.5rem;
-		}
-
-		.status-by-file tr:last-of-type td {
-			padding-bottom: 0.5rem;
-		}
-
-		.status-by-file tr td:first-of-type {
-			padding-inline: 1rem;
-		}
-
-		.status-by-file th {
-			border-bottom: 1px solid var(--ln-color-table-border);
-			background: var(--ln-color-table-background);
-			white-space: nowrap;
-			padding-inline: 0.3rem;
-		}
-
-		.status-by-file th,
-		.status-by-file td {
-			padding-block: 0.2rem;
-		}
-
-		.status-by-file tbody tr:hover td {
+		.progress-details > summary:hover,
+		.progress-details[open] > summary {
 			background: var(--ln-color-table-background);
 		}
 
-		.status-by-file th:first-of-type,
-		.status-by-file td:first-of-type {
-			text-align: left;
-			padding-inline-start: 1rem;
+		.locale-name::before {
+			content: '';
+			display: inline-block;
+			width: 0.4rem;
+			height: 0.4rem;
+			margin-inline-end: 0.75rem;
+			border: solid var(--ln-color-gray-4);
+			border-width: 0 1.5px 1.5px 0;
+			transform: rotate(-45deg);
+			vertical-align: 0.1em;
 		}
 
-		.status-by-file th:last-of-type,
-		.status-by-file td:last-of-type {
-			text-align: center;
-			padding-inline-end: 1rem;
+		[dir='rtl'] .locale-name::before {
+			transform: rotate(135deg);
 		}
 
-		.status-by-file td:not(:first-of-type) {
-			min-width: 2rem;
-			text-align: center;
-			cursor: default;
-		}
-
-		.status-by-file td:not(:first-of-type) a {
-			text-decoration: none;
-		}
-
-		.progress-summary {
-			font-size: 0.8125rem;
+		.progress-details[open] .locale-name::before {
+			transform: rotate(45deg);
 		}
 
 		.progress-bar {
 			display: flex;
-			flex-direction: row;
-			margin-top: 0.5rem;
+			height: 0.5rem;
+			border-radius: 1rem;
+			overflow: hidden;
+			background: var(--ln-color-gray-2);
 		}
 
-		.progress-bar div:first-of-type {
-			border-radius: 36px 0px 0px 36px;
-		}
-
-		.progress-bar div:last-of-type {
-			border-radius: 0px 36px 36px 0px;
-		}
-
-		.done-bar,
-		.outdated-bar,
-		.missing-bar {
-			width: 1rem;
-			height: 1rem;
+		.progress-bar > span {
+			min-width: 2px;
 		}
 
 		.done-bar {
-			background-color: var(--ln-color-done);
+			background: var(--ln-color-done);
 		}
 
 		.outdated-bar {
-			background-color: var(--ln-color-outdated);
+			background: var(--ln-color-outdated);
 		}
 
-		.missing-bar {
-			background-color: var(--ln-color-missing);
+		.progress-percentage {
+			font-weight: 600;
+			text-align: end;
+		}
+
+		.progress-counts {
+			display: flex;
+			justify-content: flex-end;
+			gap: 1rem;
+		}
+
+		.progress-counts > span {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.3rem;
+			min-width: 3rem;
+		}
+
+		.visually-hidden {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
+		.progress-files {
+			padding-block-end: 1.25rem;
+			padding-inline: 1.75rem 0.5rem;
+		}
+
+		.progress-files > p {
+			padding-top: 1rem;
+		}
+
+		.file-list > li {
+			padding-block: 0.3rem;
+			border-bottom: 1px solid var(--ln-color-gray-1);
+		}
+
+		.file-row {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			gap: 0.25rem 1rem;
+		}
+
+		.path {
+			color: var(--ln-color-black);
+			overflow-wrap: anywhere;
+		}
+
+		.actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 1rem;
+		}
+
+		.actions,
+		.create-button,
+		.missing-keys {
+			font-size: 0.8125rem;
+		}
+
+		.missing-keys summary {
+			cursor: pointer;
+		}
+
+		.missing-keys ul {
+			padding-inline-start: 1rem;
+			font-family: var(--ln-font-mono);
+		}
+
+		.section-head {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			align-items: flex-end;
+			gap: 0.5rem 1.5rem;
+			margin-block: 3rem 0.75rem;
+		}
+
+		.section-head h2 {
+			margin: 0;
+		}
+
+		.legend {
+			font-size: 0.8125rem;
+		}
+
+		.table-wrapper {
+			overflow: auto;
+			max-height: 80vh;
+			border: 1px solid var(--ln-color-gray-2);
+			border-radius: 0.5rem;
+		}
+
+		.status-by-file {
+			width: 100%;
+			border-collapse: separate;
+			border-spacing: 0;
+			font-size: 0.8125rem;
+		}
+
+		.status-by-file th,
+		.status-by-file td {
+			padding: 0.5rem 0.35rem;
+			text-align: center;
+			border-bottom: 1px solid var(--ln-color-gray-1);
+		}
+
+		.status-by-file td {
+			min-width: 2.5rem;
+		}
+
+		.status-by-file td .icon-done {
+			opacity: 0.55;
+		}
+
+		.status-by-file th:first-child {
+			position: sticky;
+			inset-inline-start: 0;
+			z-index: 1;
+			padding-inline: 0.875rem;
+			text-align: start;
+			font-weight: normal;
+			border-inline-end: 1px solid var(--ln-color-gray-2);
+		}
+
+		.status-by-file tbody th {
+			background: var(--ln-color-background);
+		}
+
+		.status-by-file thead th {
+			position: sticky;
+			top: 0;
+			z-index: 2;
+			white-space: nowrap;
+			font-weight: 600;
+			background: var(--ln-color-table-background);
+		}
+
+		.status-by-file thead th:first-child {
+			z-index: 3;
+			font-weight: 600;
+		}
+
+		.status-by-file tbody tr:hover > * {
+			background: var(--ln-color-table-background);
 		}
 
 		.capitalize {
 			text-transform: capitalize;
+		}
+
+		@media (max-width: 44rem) {
+			body {
+				padding-block: 1.5rem;
+			}
+
+			.progress-details > summary {
+				grid-template-columns: 1fr auto;
+				gap: 0.4rem 1rem;
+			}
+
+			.progress-details .progress-bar {
+				grid-column: 1 / -1;
+				grid-row: 2;
+			}
+
+			.progress-percentage {
+				grid-column: 2;
+				grid-row: 1;
+			}
+
+			.progress-counts {
+				grid-column: 1 / -1;
+				justify-content: flex-start;
+				padding-inline-start: 1.15rem;
+			}
+
+			.progress-files {
+				padding-inline-start: 0.5rem;
+			}
+
+			.status-by-file tbody .path {
+				display: block;
+				width: 38vw;
+			}
+
+			.status-by-file tbody .dir {
+				display: block;
+				font-size: 0.6875rem;
+			}
 		}
 	</style>
 `;

@@ -498,16 +498,14 @@ export default defineConfig({
 		ui: {
 			dir: 'ltr',
 			lang: 'en',
-			'status.emojiDone': '✔',
-			'status.emojiMissing': '❌',
-			'status.emojiOutdated': '🔄',
+			'overview.summaryFormat': '{percentage} translated: {files_amount} files in {locales_amount} languages',
 			'status.done': 'done',
 			'status.missing': 'missing',
 			'status.outdated': 'outdated',
 			'statusByFile.heading': 'Localization status by file',
 			'statusByFile.tableRowFile': 'File',
 			'statusByFile.tableSummaryFormat': '{missing_emoji} {missing_word} &nbsp; {outdated_emoji} {outdated_word} &nbsp; {done_emoji} {done_word}',
-			'statusByLocale.completeLocalization': 'This localization is complete, amazing job! 🎉',
+			'statusByLocale.completeLocalization': 'This localization is complete, amazing job!',
 			'statusByLocale.createFileLink': 'Create file',
 			'statusByLocale.detailsSummaryFormat': '{done_amount} {done_word}, {outdated_amount} {outdated_word}, {missing_amount} {missing_word}',
 			'statusByLocale.detailsTitleFormat': '{locale_name} ({locale_tag})',
@@ -526,3 +524,5 @@ These strings accept arbitrary HTML entities and elements, be sure these do not 
 :::
 
 A few UI string keys are suffixed with `Format`, these contain dynamically inserted text (sometimes from other UI strings) in curly braces, e.g. `{locale_name}`. You can change the order or omit these, depending on your needs.
+
+The `status.emojiDone`, `status.emojiOutdated` and `status.emojiMissing` keys are not set by default, so the dashboard shows its built-in icons. Set them to show your own text or emoji instead.

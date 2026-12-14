@@ -15,12 +15,19 @@ const DashboardUiSchema = z
 		'status.outdated': z.string().default('outdated'),
 		/** The dashboard status 'missing' */
 		'status.missing': z.string().default('missing'),
-		/** The dashboard status emoji for 'done' */
-		'status.emojiDone': z.string().default('✔'),
-		/** The dashboard status emoji for 'outdated' */
-		'status.emojiOutdated': z.string().default('🔄'),
-		/** The dashboard status emoji for 'missing' */
-		'status.emojiMissing': z.string().default('❌'),
+		/** Text or emoji shown for the 'done' status, replaces the built-in icon when set */
+		'status.emojiDone': z.string().optional(),
+		/** Text or emoji shown for the 'outdated' status, replaces the built-in icon when set */
+		'status.emojiOutdated': z.string().optional(),
+		/** Text or emoji shown for the 'missing' status, replaces the built-in icon when set */
+		'status.emojiMissing': z.string().optional(),
+		/**
+		 * The summary shown below the title. `{percentage}`, `{files_amount}` and `{locales_amount}`
+		 * are placeholders for the completion percentage, the tracked files and the locales.
+		 */
+		'overview.summaryFormat': z
+			.string()
+			.default('{percentage} translated: {files_amount} files in {locales_amount} languages'),
 		/** The heading text that precedes the dropdown lists of each locale's individual progress */
 		'statusByLocale.heading': z.string().default('Localization progress by locale'),
 		/**
@@ -51,7 +58,7 @@ const DashboardUiSchema = z
 		/** The text shown in the locale's details when it is complete */
 		'statusByLocale.completeLocalization': z
 			.string()
-			.default('This localization is complete, amazing job! 🎉'),
+			.default('This localization is complete, amazing job!'),
 		/** The heading text that precedes the table with all locale's status by file */
 		'statusByFile.heading': z.string().default('Localization status by file'),
 		/** The text for the status dashboard table's 'file' row head */

@@ -40,6 +40,8 @@ export const Page = (config: LunariaConfig, status: LunariaStatus): string => {
 				}
 			</head>
 			<body>
+				<!-- Status icons referenced by the components -->
+				${Sprite()}
 				<!-- Built-in/custom body content -->
 				${renderer.overrides.body?.(config, status) ?? Body(config, status)}
 			</body>
@@ -77,6 +79,74 @@ export const Favicon = (dashboard: Dashboard): string => {
 	return html`${ExternalFavicon} ${InlineFavicon}`;
 };
 
+export const Sprite = (): string => html`
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width="0"
+		height="0"
+		aria-hidden="true"
+		style="position:absolute"
+	>
+		<symbol id="ln-done" viewBox="0 0 16 16">
+			<path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+		</symbol>
+		<symbol id="ln-outdated" viewBox="0 0 16 16">
+			<circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+			<path d="M8 5v3.3l2.2 1.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+		</symbol>
+		<symbol id="ln-missing" viewBox="0 0 16 16">
+			<circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.4 1.92" />
+		</symbol>
+	</svg>
+`;
+
+/** Renders the icon of a status, or the custom emoji configured for it. */
+export const StatusIcon = (ui: DashboardUi, type: DashboardStatus): string => {
+	const emoji = {
+		done: ui['status.emojiDone'],
+		outdated: ui['status.emojiOutdated'],
+		missing: ui['status.emojiMissing'],
+	}[type];
+
+	return emoji === undefined
+		? html`<svg class="icon icon-${type}" aria-hidden="true"><use href="#ln-${type}" /></svg>`
+		: html`<span aria-hidden="true">${emoji}</span>`;
+};
+
+/** Links to a source file, de-emphasizing its directory. */
+export const FilePath = (href: string, path: string): string => {
+	const nameStart = path.lastIndexOf('/') + 1;
+	const dir = nameStart > 0 ? html`<span class="dir">${path.slice(0, nameStart)}</span>` : '';
+
+	return html`<a class="path" href="${href}">${dir}${path.slice(nameStart)}</a>`;
+};
+
+/** Completion percentage, rounded down so that incomplete localizations never show 100%. */
+function percentage(done: number, total: number) {
+	return `${total > 0 ? Math.floor((done * 100) / total) : 0}%`;
+}
+
+export const Overview = (config: LunariaConfig, status: LunariaStatus): string => {
+	const { dashboard, locales } = config;
+
+	const done = locales.reduce(
+		(sum, { lang }) =>
+			sum +
+			status.filter((entry) => getDashboardStatus(getLocalization(entry, lang)) === 'done').length,
+		0,
+	);
+
+	return html`
+		<p class="overview">
+			${stringFromFormat(dashboard.ui['overview.summaryFormat'], {
+				'{percentage}': html`<strong>${percentage(done, status.length * locales.length)}</strong>`,
+				'{files_amount}': status.length.toString(),
+				'{locales_amount}': locales.length.toString(),
+			})}
+		</p>
+	`;
+};
+
 export const Body = (config: LunariaConfig, status: LunariaStatus): string => {
 	const { dashboard, renderer } = config;
 
@@ -84,6 +154,7 @@ export const Body = (config: LunariaConfig, status: LunariaStatus): string => {
 		<main>
 			${renderer.slots.beforeTitle?.(config) ?? ''}
 			<h1>${dashboard.title}</h1>
+			${Overview(config, status)}
 			${renderer.slots.afterTitle?.(config) ?? ''}
 			${renderer.overrides.statusByLocale?.(config, status) ?? StatusByLocale(config, status)}
 			${renderer.slots.afterStatusByLocale?.(config) ?? ''}
@@ -100,7 +171,9 @@ export const StatusByLocale = (config: LunariaConfig, status: LunariaStatus): st
 		<h2 id="by-locale">
 			<a href="#by-locale">${dashboard.ui['statusByLocale.heading']}</a>
 		</h2>
-		${locales.map((locale) => LocaleDetails(config, status, locale))}
+		<div class="locales">
+			${locales.map((locale) => LocaleDetails(config, status, locale))}
+		</div>
 	`;
 };
 
@@ -111,7 +184,6 @@ export const LocaleDetails = (
 ): string => {
 	const { dashboard } = config;
 	const { label, lang } = locale;
-	const links = createGitHostingLinks(config.repository);
 
 	const missingFiles = status.filter(
 		(entry) => getDashboardStatus(getLocalization(entry, lang)) === 'missing',
@@ -122,17 +194,24 @@ export const LocaleDetails = (
 
 	const doneLength = status.length - outdatedFiles.length - missingFiles.length;
 
+	const count = (type: DashboardStatus, amount: number) =>
+		html`<span title="${dashboard.ui[`status.${type}`]}">${StatusIcon(dashboard.ui, type)} ${amount.toString()}</span>`;
+
 	return html`
 		<details class="progress-details">
 			<summary>
-				<strong
+				<strong class="locale-name"
 					>${stringFromFormat(dashboard.ui['statusByLocale.detailsTitleFormat'], {
 						'{locale_name}': label,
 						'{locale_tag}': lang,
 					})}</strong
 				>
-				<br />
-				<span class="progress-summary"
+				${ProgressBar(status.length, outdatedFiles.length, missingFiles.length)}
+				<span class="progress-percentage">${percentage(doneLength, status.length)}</span>
+				<span class="progress-counts" aria-hidden="true">
+					${count('outdated', outdatedFiles.length)} ${count('missing', missingFiles.length)}
+				</span>
+				<span class="visually-hidden"
 					>${stringFromFormat(dashboard.ui['statusByLocale.detailsSummaryFormat'], {
 						'{done_amount}': doneLength.toString(),
 						'{done_word}': dashboard.ui['status.done'],
@@ -142,45 +221,27 @@ export const LocaleDetails = (
 						'{missing_word}': dashboard.ui['status.missing'],
 					})}</span
 				>
-				<br />
-				${ProgressBar(status.length, outdatedFiles.length, missingFiles.length)}
 			</summary>
-			${outdatedFiles.length > 0 ? OutdatedFiles(config, outdatedFiles, lang) : ''}
-			${
-				missingFiles.length > 0
-					? html`<h3 class="capitalize">${dashboard.ui['status.missing']}</h3>
-						<ul>
-							${missingFiles.map((entry) => {
-								const localization = getLocalization(entry, lang);
-
-								return html`
-									<li>
-										${Link(
-											links.source(entry.source.path),
-											getCollapsedPath(dashboard, entry.source.path),
-										)}
-										${
-											localization
-												? CreateFileLink(
-														links.create(localization.path),
-														dashboard.ui['statusByLocale.createFileLink'],
-													)
-												: ''
-										}
-									</li>
-								`;
-							})}
-						</ul>`
-					: ''
-			}
-			${
-				missingFiles.length === 0 && outdatedFiles.length === 0
-					? html`<p>${dashboard.ui['statusByLocale.completeLocalization']}</p>`
-					: ''
-			}
+			<div class="progress-files">
+				${outdatedFiles.length > 0 ? OutdatedFiles(config, outdatedFiles, lang) : ''}
+				${missingFiles.length > 0 ? MissingFiles(config, missingFiles, lang) : ''}
+				${
+					missingFiles.length === 0 && outdatedFiles.length === 0
+						? html`<p>${dashboard.ui['statusByLocale.completeLocalization']}</p>`
+						: ''
+				}
+			</div>
 		</details>
 	`;
 };
+
+const FilesHeading = (ui: DashboardUi, type: DashboardStatus, amount: number) => html`
+	<h3>
+		${StatusIcon(ui, type)}
+		<span class="capitalize">${ui[`status.${type}`]}</span>
+		<span class="amount">${amount.toString()}</span>
+	</h3>
+`;
 
 export const OutdatedFiles = (
 	config: LunariaConfig,
@@ -190,26 +251,63 @@ export const OutdatedFiles = (
 	const { dashboard } = config;
 
 	return html`
-		<h3 class="capitalize">${dashboard.ui['status.outdated']}</h3>
-		<ul>
+		${FilesHeading(dashboard.ui, 'outdated', outdatedFiles.length)}
+		<ul class="file-list">
 			${outdatedFiles.map((entry) => {
 				const missingKeys = getMissingKeys(getLocalization(entry, lang));
 
 				return html`
 					<li>
+						<div class="file-row">${ContentDetailsLinks(config, entry, lang)}</div>
 						${
 							missingKeys.length > 0
 								? html`
-									<details>
-										<summary>${ContentDetailsLinks(config, entry, lang)}</summary>
-										<h4>${dashboard.ui['statusByLocale.missingKeys']}</h4>
+									<details class="missing-keys">
+										<summary>${dashboard.ui['statusByLocale.missingKeys']}</summary>
 										<ul>
 											${missingKeys.map((key) => html`<li>${key}</li>`)}
 										</ul>
 									</details>
 								`
-								: html` ${ContentDetailsLinks(config, entry, lang)} `
+								: ''
 						}
+					</li>
+				`;
+			})}
+		</ul>
+	`;
+};
+
+export const MissingFiles = (
+	config: LunariaConfig,
+	missingFiles: LunariaStatus,
+	lang: string,
+): string => {
+	const { dashboard } = config;
+	const links = createGitHostingLinks(config.repository);
+
+	return html`
+		${FilesHeading(dashboard.ui, 'missing', missingFiles.length)}
+		<ul class="file-list">
+			${missingFiles.map((entry) => {
+				const localization = getLocalization(entry, lang);
+
+				return html`
+					<li>
+						<div class="file-row">
+							${FilePath(
+								links.source(entry.source.path),
+								getCollapsedPath(dashboard, entry.source.path),
+							)}
+							${
+								localization
+									? CreateFileLink(
+											links.create(localization.path),
+											dashboard.ui['statusByLocale.createFileLink'],
+										)
+									: ''
+							}
+						</div>
 					</li>
 				`;
 			})}
@@ -219,33 +317,36 @@ export const OutdatedFiles = (
 
 export const StatusByFile = (config: LunariaConfig, status: LunariaStatus): string => {
 	const { dashboard, locales } = config;
+	const { ui } = dashboard;
 
 	return html`
-		<h2 id="by-file">
-			<a href="#by-file">${dashboard.ui['statusByFile.heading']}</a>
-		</h2>
+		<div class="section-head">
+			<h2 id="by-file">
+				<a href="#by-file">${ui['statusByFile.heading']}</a>
+			</h2>
+			<p class="legend capitalize">
+				${stringFromFormat(ui['statusByFile.tableSummaryFormat'], {
+					'{missing_emoji}': StatusIcon(ui, 'missing'),
+					'{missing_word}': ui['status.missing'],
+					'{outdated_emoji}': StatusIcon(ui, 'outdated'),
+					'{outdated_word}': ui['status.outdated'],
+					'{done_emoji}': StatusIcon(ui, 'done'),
+					'{done_word}': ui['status.done'],
+				})}
+			</p>
+		</div>
 		<div class="table-wrapper" role="region" aria-labelledby="by-file" tabindex="0">
 			<table class="status-by-file">
 				<thead>
 					<tr>
-						${[dashboard.ui['statusByFile.tableRowFile'], ...locales.map(({ lang }) => lang)].map(
-							(col) => html`<th>${col}</th>`,
+						${[ui['statusByFile.tableRowFile'], ...locales.map(({ lang }) => lang)].map(
+							(col) => html`<th scope="col">${col}</th>`,
 						)}
 					</tr>
 				</thead>
 				${TableBody(config, status)}
 			</table>
 		</div>
-		<sup class="capitalize"
-			>${stringFromFormat(dashboard.ui['statusByFile.tableSummaryFormat'], {
-				'{missing_emoji}': dashboard.ui['status.emojiMissing'],
-				'{missing_word}': dashboard.ui['status.missing'],
-				'{outdated_emoji}': dashboard.ui['status.emojiOutdated'],
-				'{outdated_word}': dashboard.ui['status.outdated'],
-				'{done_emoji}': dashboard.ui['status.emojiDone'],
-				'{done_word}': dashboard.ui['status.done'],
-			})}
-		</sup>
 	`;
 };
 
@@ -258,12 +359,12 @@ export const TableBody = (config: LunariaConfig, status: LunariaStatus): string 
 			${status.map(
 				(entry) => html`
 					<tr>
-						<td>
-							${Link(
+						<th scope="row">
+							${FilePath(
 								links.source(entry.source.path),
 								getCollapsedPath(dashboard, entry.source.path),
 							)}
-						</td>
+						</th>
 						${locales.map(({ lang }) => TableContentStatus(config, entry, lang))}
 					</tr>
 				`,
@@ -287,7 +388,7 @@ export const TableContentStatus = (
 			? links.create(localization.path)
 			: links.source(localization.path);
 
-	return html`<td>${EmojiFileLink(config.dashboard.ui, href, status)}</td>`;
+	return html`<td>${EmojiFileLink(config.dashboard.ui, href, status, lang)}</td>`;
 };
 
 export const ContentDetailsLinks = (
@@ -299,7 +400,7 @@ export const ContentDetailsLinks = (
 	const links = createGitHostingLinks(config.repository);
 	const localization = getLocalization(entry, lang);
 
-	const SourceLink = Link(
+	const SourceLink = FilePath(
 		links.source(entry.source.path),
 		getCollapsedPath(dashboard, entry.source.path),
 	);
@@ -310,16 +411,18 @@ export const ContentDetailsLinks = (
 
 	return html`
 		${SourceLink}
-		(${Link(
-			links.source(localization.path),
-			isMissingKeys
-				? dashboard.ui['statusByLocale.incompleteLocalizationLink']
-				: dashboard.ui['statusByLocale.outdatedLocalizationLink'],
-		)},
-		${Link(
-			links.history(entry.source.path, toISODate(localization.git.latestTrackedCommit.date)),
-			dashboard.ui['statusByLocale.sourceChangeHistoryLink'],
-		)})
+		<span class="actions">
+			${Link(
+				links.source(localization.path),
+				isMissingKeys
+					? dashboard.ui['statusByLocale.incompleteLocalizationLink']
+					: dashboard.ui['statusByLocale.outdatedLocalizationLink'],
+			)}
+			${Link(
+				links.history(entry.source.path, toISODate(localization.git.latestTrackedCommit.date)),
+				dashboard.ui['statusByLocale.sourceChangeHistoryLink'],
+			)}
+		</span>
 	`;
 };
 
@@ -327,26 +430,13 @@ export const EmojiFileLink = (
 	ui: DashboardUi,
 	href: string | null,
 	type: DashboardStatus,
+	lang?: string,
 ): string => {
-	const statusTextOpts = {
-		missing: 'status.missing',
-		outdated: 'status.outdated',
-		done: 'status.done',
-	} as const;
-
-	const statusEmojiOpts = {
-		missing: 'status.emojiMissing',
-		outdated: 'status.emojiOutdated',
-		done: 'status.emojiDone',
-	} as const;
+	const label = lang ? `${lang}: ${ui[`status.${type}`]}` : ui[`status.${type}`];
 
 	return href
-		? html`<a href="${href}" title="${ui[statusTextOpts[type]]}">
-				<span aria-hidden="true">${ui[statusEmojiOpts[type]]}</span>
-			</a>`
-		: html`<span title="${ui[statusTextOpts[type]]}">
-				<span aria-hidden="true">${ui[statusEmojiOpts[type]]}</span>
-			</span>`;
+		? html`<a href="${href}" title="${label}" aria-label="${label}">${StatusIcon(ui, type)}</a>`
+		: html`<span role="img" title="${label}" aria-label="${label}">${StatusIcon(ui, type)}</span>`;
 };
 
 export const Link = (href: string, text: string): string => {
@@ -357,28 +447,16 @@ export const CreateFileLink = (href: string, text: string): string => {
 	return html`<a class="create-button" href="${href}">${text}</a>`;
 };
 
-export const ProgressBar = (
-	total: number,
-	outdated: number,
-	missing: number,
-	{ size = 20 }: { size?: number } = {},
-): string => {
-	const outdatedSize = Math.round((outdated / total) * size);
-	const missingSize = Math.round((missing / total) * size);
-	const doneSize = size - outdatedSize - missingSize;
+export const ProgressBar = (total: number, outdated: number, missing: number): string => {
+	const segment = (type: DashboardStatus, amount: number) =>
+		amount > 0
+			? html`<span class="${type}-bar" style="width:${((amount * 100) / total).toFixed(2)}%"></span>`
+			: '';
 
-	const getBlocks = (size: number, type: DashboardStatus) => {
-		const items = [];
-		for (let i = 0; i < size; i++) {
-			items.push(html`<div class="${type}-bar"></div>`);
-		}
-		return items;
-	};
-
+	// Missing files are represented by the empty part of the track.
 	return html`
-		<div class="progress-bar" aria-hidden="true">
-			${getBlocks(doneSize, 'done')} ${getBlocks(outdatedSize, 'outdated')}
-			${getBlocks(missingSize, 'missing')}
-		</div>
+		<span class="progress-bar" aria-hidden="true">
+			${segment('done', total - outdated - missing)} ${segment('outdated', outdated)}
+		</span>
 	`;
 };

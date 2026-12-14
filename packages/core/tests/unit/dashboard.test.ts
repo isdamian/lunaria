@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 import { validateFinalConfig } from '../../src/config/config.ts';
+import { ProgressBar } from '../../src/dashboard/components.ts';
 import { getCollapsedPath, getDashboardStatus } from '../../src/dashboard/helpers.ts';
 import { generateDashboard, html } from '../../src/dashboard/index.ts';
 import type { LunariaStatus, StatusLocalizationEntry } from '../../src/status/types.ts';
@@ -116,7 +117,7 @@ describe('Dashboard', () => {
 		// Other UI labels keep their default values.
 		assert.ok(dashboard.includes('Localization progress by locale'));
 		// Hidden bases are removed from the displayed paths, but not from the links.
-		assert.ok(dashboard.includes('>en/current.mdx</a>'));
+		assert.ok(dashboard.includes('<span class="dir">en/</span>current.mdx</a>'));
 		assert.ok(
 			dashboard.includes(
 				'https://github.com/yanthomasdev/lunaria/blob/main/src/content/en/current.mdx',
@@ -144,6 +145,41 @@ describe('Dashboard', () => {
 		assert.ok(dashboard.includes('<p>Tracking yanthomasdev/lunaria</p>'));
 		assert.ok(dashboard.includes('<li>src/content/en/current.mdx</li>'));
 		assert.ok(!dashboard.includes('Localization status by file'));
+	});
+
+	it('should use the built-in icons unless a status emoji is configured', () => {
+		const defaults = generateDashboard(validateFinalConfig(sampleValidConfig), sampleStatus);
+		const custom = generateDashboard(
+			validateFinalConfig({
+				...sampleValidConfig,
+				dashboard: { ui: { 'status.emojiDone': '✅' } },
+			}),
+			sampleStatus,
+		);
+
+		assert.ok(defaults.includes('<use href="#ln-done" />'));
+		assert.ok(custom.includes('<span aria-hidden="true">✅</span>'));
+		assert.ok(!custom.includes('<use href="#ln-done" />'));
+	});
+
+	it('should summarize the completion percentage rounded down', () => {
+		const dashboard = generateDashboard(validateFinalConfig(sampleValidConfig), sampleStatus);
+
+		assert.ok(dashboard.includes('<strong>33%</strong> translated: 3 files in 1 languages'));
+	});
+
+	it('should size the progress bar segments proportionally', () => {
+		assert.ok(ProgressBar(3, 1, 1).includes('class="done-bar" style="width:33.33%"'));
+		assert.ok(ProgressBar(3, 1, 1).includes('class="outdated-bar" style="width:33.33%"'));
+		assert.ok(ProgressBar(500, 0, 1).includes('class="done-bar" style="width:99.80%"'));
+		assert.ok(!ProgressBar(0, 0, 0).includes('style='));
+	});
+
+	it('should render the table with scoped headers', () => {
+		const dashboard = generateDashboard(validateFinalConfig(sampleValidConfig), sampleStatus);
+
+		assert.ok(dashboard.includes('<th scope="col">es</th>'));
+		assert.ok(dashboard.includes('<th scope="row">'));
 	});
 
 	it('should validate the dashboard options', () => {
